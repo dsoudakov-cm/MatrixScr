@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-experimental.1
+
+- Add X11 and XScreenSaver support with a standalone Linux preview.
+- Add a universal macOS screen saver and preview app with settings.
+- Share the Rust software renderer and publish prerelease archives with SHA-256 checksums.
+
 ## 0.1.0
 
 First release of MatrixScr for Windows x64.

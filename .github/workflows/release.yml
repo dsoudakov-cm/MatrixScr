@@ -27,12 +27,17 @@ jobs:
           if-no-files-found: error
 
   macos:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - run: cargo test --release --locked
-      - run: ./build-macos.sh
+      - name: Build universal Mac bundles
+        run: |
+          ./build-macos.sh 2> >(while IFS= read -r line; do
+            echo "$line" >&2
+            if [[ "$line" == *"error:"* ]]; then echo "::error::$line"; fi
+          done)
       - name: Load the plug-in and check its principal class
         run: |
           xcrun clang -fobjc-arc native/macos/load-test.m -framework Cocoa -framework ScreenSaver -o /tmp/load-test

@@ -1,0 +1,9 @@
+*
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!dialog.rc
+!.cargo/
+!.cargo/config.toml
+!src/
+!src/**

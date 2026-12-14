@@ -1,0 +1,35 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the tag and extract release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Expected v$version"; exit 1; }
+          awk -v header="## $version" '/^## / { print_section = ($0 == header); next } print_section' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+      - name: Test and cross-compile
+        run: ./build.sh
+      - name: Verify checksum
+        working-directory: dist
+        run: sha256sum -c Matrix.scr.sha256
+      - name: Publish Windows screensaver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "MatrixScr $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+            dist/Matrix.scr dist/Matrix.scr.sha256

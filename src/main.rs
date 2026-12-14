@@ -1,6 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod atlas;
 mod options;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod portable;
 #[cfg(windows)]
 mod windows;
 use options::*;

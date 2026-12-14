@@ -1,8 +1,8 @@
 [package]
 name = "matrix-rain"
-version = "0.1.0"
+version = "0.2.0-experimental.1"
 edition = "2021"
-description = "A 3D digital rain screensaver for Windows"
+description = "A 3D digital rain screensaver for Windows, macOS and Linux"
 repository = "https://github.com/dsoudakov-cm/MatrixScr"
 publish = false
 

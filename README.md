@@ -2,7 +2,7 @@
 
 Fly through a 3D field of falling code on macOS or Linux. Both ports use the original Rust simulation, 53 glyphs, cameras and effects. A shared software renderer draws to Core Graphics or X11, targeting 30 fps. Performance depends on display size and selected density.
 
-[Experimental downloads](https://github.com/dsoudakov-cm/MatrixScr/releases/tag/v0.2.0-experimental.1) · [Stable Windows version](https://github.com/dsoudakov-cm/MatrixScr/tree/main) · [Report an issue](https://github.com/dsoudakov-cm/MatrixScr/issues)
+[Experimental downloads](https://github.com/dsoudakov-cm/MatrixScr/releases/tag/v0.2.0-experimental.2) · [Stable Windows version](https://github.com/dsoudakov-cm/MatrixScr/tree/main) · [Report an issue](https://github.com/dsoudakov-cm/MatrixScr/issues)
 
 ![Matrix Rain running in an X11 display](docs/linux.png)
 
@@ -46,7 +46,7 @@ Clone the branch with `git clone --branch experimental https://github.com/dsouda
 - **Linux** requires a C compiler and X11 development headers. On Ubuntu install `build-essential libx11-dev`, then run `./build-linux.sh` to produce `dist/matrix-rain`. To test embedding, install xvfb and xauth, then run `cc native/linux/host-test.c -lX11 -o /tmp/host-test && xvfb-run -a /tmp/host-test`.
 - **macOS** requires Xcode command line tools. Run `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, then `./build-macos.sh`. Both universal bundles and ZIP files appear in `dist/`.
 
-The [experimental workflow](.github/workflows/release.yml) builds both platforms and verifies the Linux host and macOS plug-in. Tags matching the Cargo version, such as `v0.2.0-experimental.1`, publish a GitHub prerelease with checksums. The Windows release workflow stays on main.
+The [experimental workflow](.github/workflows/release.yml) builds both platforms and verifies the Linux host and macOS plug-in. Tags matching the Cargo version, such as `v0.2.0-experimental.2`, publish a GitHub prerelease with checksums. The Windows release workflow stays on main.
 
 ## Where it started
 

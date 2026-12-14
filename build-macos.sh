@@ -20,7 +20,7 @@ for kind in saver app; do
     mkdir -p "$folder/Contents/MacOS"
     bin="$folder/Contents/MacOS/Matrix"
     lipo -create "target/native/$kind-arm64" "target/native/$kind-x86_64" -output "$bin"
-    lipo -verify_arch arm64 x86_64 "$bin"
+    lipo "$bin" -verify_arch arm64 x86_64
     type=BNDL
     principal=MatrixRainView
     if [[ $kind == app ]]; then type=APPL; principal=NSApplication; fi

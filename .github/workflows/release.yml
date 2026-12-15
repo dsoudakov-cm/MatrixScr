@@ -13,9 +13,16 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libx11-dev xvfb xauth
+      - run: sudo apt-get update && sudo apt-get install -y libx11-dev xvfb xauth libgtk-3-dev libwayland-dev libwayland-bin pkg-config
       - run: cargo test --release --locked
       - run: ./build-linux.sh
+      - name: Build and check the native Wayland client
+        run: |
+          ./build-wayland.sh
+          dist/matrix-rain-wayland --help
+          if dist/matrix-rain-wayland --idle 0; then exit 1; else test "$?" = 2; fi
+          if WAYLAND_DISPLAY=/nonexistent dist/matrix-rain-wayland --idle 5; then exit 1; else test "$?" = 1; fi
+          tar -czf dist/Matrix-Linux-Wayland-x86_64.tar.gz -C dist matrix-rain-wayland -C "$GITHUB_WORKSPACE" README.md
       - name: Check animation inside an X11 host
         run: |
           cc native/linux/host-test.c -lX11 -o /tmp/host-test
@@ -27,8 +34,37 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  wayland_addon:
+    needs: linux
+    if: github.ref_type == 'branch' && github.event.head_commit.message == 'Publish Wayland for v0.2.0-experimental.2'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
+      - name: Attach Wayland to the existing prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.2.0-experimental.2
+          gh release view "$tag" --json isPrerelease | jq -e '.isPrerelease'
+          file=Matrix-Linux-Wayland-x86_64.tar.gz
+          (cd dist && sha256sum "$file" > "$file.sha256")
+          sed 's/SHA-256 checksums for all archives./Checksums for the original X11 and macOS archives. Use the separate .sha256 for Wayland./' native/RELEASE.md > notes.md
+          echo >> notes.md
+          echo "The [Wayland source](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) was added after the original release tag." >> notes.md
+          gh release upload "$tag" "dist/$file" "dist/$file.sha256"
+          gh release edit "$tag" --notes-file notes.md --prerelease --latest=false
+
   macos:
-    if: github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Promote tested prerelease ')
+    if: github.ref_type == 'tag' || (!startsWith(github.event.head_commit.message, 'Promote tested prerelease ') && github.event.head_commit.message != 'Publish Wayland for v0.2.0-experimental.2')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -124,6 +160,10 @@ jobs:
           tar -tzf "${files[0]}" | grep -x matrix-rain
           unzip -t "${files[1]}"
           unzip -t "${files[2]}"
+          if [[ -f Matrix-Linux-Wayland-x86_64.tar.gz ]]; then
+            tar -tzf Matrix-Linux-Wayland-x86_64.tar.gz | grep -x matrix-rain-wayland
+            files+=(Matrix-Linux-Wayland-x86_64.tar.gz)
+          fi
           sha256sum "${files[@]}" > SHA256SUMS
           gh release create "$TAG" --verify-tag --prerelease --latest=false \
             --title "MatrixScr $TAG for Linux and macOS" \

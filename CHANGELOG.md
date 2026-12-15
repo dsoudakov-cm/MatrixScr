@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-experimental.2 Wayland add-on
+
+- Add a native Wayland client with a repeating idle timer, multi-display fullscreen and a one-shot mode for external idle managers.
+
 ## 0.2.0-experimental.2
 
 - Fix the validation command for the two macOS architectures. The first experimental build stopped before publication.

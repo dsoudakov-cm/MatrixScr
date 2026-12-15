@@ -1,6 +1,6 @@
 # MatrixScr experimental
 
-Fly through a 3D field of falling code on macOS or Linux. Both ports use the original Rust simulation, 53 glyphs, cameras and effects. A shared software renderer draws to Core Graphics or X11, targeting 30 fps. Performance depends on display size and selected density.
+Fly through a 3D field of falling code on macOS or Linux. Both ports use the original Rust simulation, 53 glyphs, cameras and effects. A shared software renderer draws to Core Graphics, Wayland or X11, targeting 30 fps. Performance depends on display size and selected density.
 
 [Experimental downloads](https://github.com/dsoudakov-cm/MatrixScr/releases/tag/v0.2.0-experimental.2) · [Stable Windows version](https://github.com/dsoudakov-cm/MatrixScr/tree/main) · [Report an issue](https://github.com/dsoudakov-cm/MatrixScr/issues)
 
@@ -16,6 +16,27 @@ Choose either universal ZIP for Apple Silicon or Intel, targeting macOS 12 or ne
 The bundles have ad hoc signatures and no Apple notarization. A downloaded build may be blocked by macOS. See [Apple's guidance](https://support.apple.com/en-us/102445) or build from the reviewed source on your Mac. To verify an archive before opening it, compare `shasum -a 256 Matrix-macOS-saver-universal.zip` with its entry in SHA256SUMS.
 
 ## Linux
+
+### Native Wayland
+
+Download **Matrix-Linux-Wayland-x86_64.tar.gz** and its **.sha256** file from the experimental release. This build needs x86-64 Linux, glibc 2.35+, GTK 3 with Wayland support and libwayland-client. From your downloads folder run
+
+```sh
+sha256sum -c Matrix-Linux-Wayland-x86_64.tar.gz.sha256
+tar -xzf Matrix-Linux-Wayland-x86_64.tar.gz matrix-rain-wayland
+install -Dm755 matrix-rain-wayland "$HOME/.local/bin/matrix-rain-wayland"
+"$HOME/.local/bin/matrix-rain-wayland" --idle 300
+```
+
+Leave this command running or add it to your desktop’s startup apps using the absolute path. After five minutes of inactivity, the saver requests fullscreen on each display. Activity dismisses it and starts another idle cycle. Stop the watcher with Ctrl+C in the terminal. Try `--idle 5 --blue --camera 3` for a quick test.
+
+- **Built-in timer** requires the compositor’s [ext-idle-notify](https://wayland.app/protocols/ext-idle-notify-v1) protocol. Tested on headless Sway with two outputs. Compositor policies may affect focus and fullscreen placement.
+- **External timer** can launch `matrix-rain-wayland --saver` once per idle event. This mode exits on input. Without the protocol it only sees events delivered to its windows. Configure your idle manager to stop the process on resume if necessary.
+- **Preview** with `--fullscreen` or omit the mode for a window. The keyboard controls and appearance options below work on Wayland too.
+
+Keep your desktop lock enabled. The saver provides no authentication and cannot draw over a locked session.
+
+### X11
 
 The release targets x86-64 Linux with glibc 2.35 or newer, libX11 and an X11 display with 24-bit RGB color. From your downloads folder run
 
@@ -37,13 +58,14 @@ Install the binary at a stable path, for example `install -Dm755 matrix-rain "$H
         "Matrix Rain" /home/you/.local/bin/matrix-rain -root \n\
 ```
 
-Restart XScreenSaver and select Matrix Rain. The program uses the [window ID supplied by XScreenSaver](https://manpages.debian.org/unstable/xscreensaver/xscreensaver.1.en.html), or accepts `-window-id XID` from an embedding host. Standalone mode can run under XWayland when available. There is no native Wayland integration or authentication. Leave session locking to your desktop.
+Restart XScreenSaver and select Matrix Rain. The program uses the [window ID supplied by XScreenSaver](https://manpages.debian.org/unstable/xscreensaver/xscreensaver.1.en.html), or accepts `-window-id XID` from an embedding host. Standalone mode can run under XWayland when available. Leave session locking to your desktop.
 
 ## Build the experimental versions
 
 Clone the branch with `git clone --branch experimental https://github.com/dsoudakov-cm/MatrixScr.git` and enter the repository. Install stable Rust and run `cargo test --release --locked` to check the engine.
 
-- **Linux** requires a C compiler and X11 development headers. On Ubuntu install `build-essential libx11-dev`, then run `./build-linux.sh` to produce `dist/matrix-rain`. To test embedding, install xvfb and xauth, then run `cc native/linux/host-test.c -lX11 -o /tmp/host-test && xvfb-run -a /tmp/host-test`.
+- **Linux Wayland** requires `build-essential pkg-config libgtk-3-dev libwayland-dev libwayland-bin` on Ubuntu. Run `./build-wayland.sh` for `dist/matrix-rain-wayland`. The [protocol XML](native/linux/ext-idle-notify-v1.xml) comes from wayland-protocols and includes its license.
+- **Linux X11** requires a C compiler and X11 development headers. On Ubuntu install `build-essential libx11-dev`, then run `./build-linux.sh` to produce `dist/matrix-rain`. To test embedding, install xvfb and xauth, then run `cc native/linux/host-test.c -lX11 -o /tmp/host-test && xvfb-run -a /tmp/host-test`.
 - **macOS** requires Xcode command line tools. Run `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, then `./build-macos.sh`. Both universal bundles and ZIP files appear in `dist/`.
 
 The [experimental workflow](.github/workflows/release.yml) builds both platforms and verifies the Linux host and macOS plug-in. Tags matching the Cargo version, such as `v0.2.0-experimental.2`, publish a GitHub prerelease with checksums. The Windows release workflow stays on main.

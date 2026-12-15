@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   linux:
+    if: github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Promote tested prerelease ')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +28,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    if: github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Promote tested prerelease ')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,3 +75,56 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false \
             --title "MatrixScr $GITHUB_REF_NAME for Linux and macOS" \
             --notes-file native/RELEASE.md dist/*
+
+  # Recover a release when the tagged build cannot acquire a runner.
+  # Only use successful experimental builds of the exact tagged commit.
+  promote:
+    if: github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Promote tested prerelease ')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify source, tag and workflow run
+        id: source
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          read -r _ _ _ tag run extra <<< "$MESSAGE"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-experimental\.[0-9]+$ && "$run" =~ ^[0-9]+$ && -z "$extra" ]]
+          commit=$(git rev-parse "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$commit" '
+            .head_sha == $sha and .conclusion == "success" and
+            .head_branch == "experimental" and .event == "push" and
+            .path == ".github/workflows/release.yml"'
+          git show "$commit:native/RELEASE.md" > "$RUNNER_TEMP/notes.md"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          path: dist
+          merge-multiple: true
+      - name: Verify archives and publish prerelease
+        env:
+          TAG: ${{ steps.source.outputs.tag }}
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          files=(Matrix-Linux-x86_64.tar.gz Matrix-macOS-saver-universal.zip Matrix-macOS-app-universal.zip)
+          tar -tzf "${files[0]}" | grep -x matrix-rain
+          unzip -t "${files[1]}"
+          unzip -t "${files[2]}"
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$TAG" --verify-tag --prerelease --latest=false \
+            --title "MatrixScr $TAG for Linux and macOS" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${files[@]}" SHA256SUMS

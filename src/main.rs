@@ -1,4 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+#[cfg(target_os = "android")]
+mod android;
 mod atlas;
 mod options;
 #[cfg(windows)]
@@ -213,7 +215,7 @@ impl Scene {
 fn main() {
     unsafe { windows::run() }
 }
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "android")))]
 fn main() {
     let mut s = Scene::configured(17, Options::DEFAULT);
     s.advance();

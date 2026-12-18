@@ -12,6 +12,10 @@ The first clue came from [Carl Newton’s frame-by-frame study of the 1999 openi
 
 The renderer keeps Mystify’s Direct3D 9 perspective and additive blending. Each character is drawn on a pair of triangles. The 53 entries in [the glyph atlas](src/atlas.rs) are custom stroke drawings based on the study’s mirrored katakana, digits, punctuation, 日 and Z. The study leaves some ambiguity around 6 and 9. This version flips 6 vertically and 9 horizontally. All the shapes are built in, so you don’t need Japanese fonts.
 
+## Run on Android
+
+The [Android port](android/README.md) includes a fullscreen preview, a system screen saver and a live wallpaper. See the [Pixel 5 test results](android/tests/RESULTS.md) for performance measurements and limitations.
+
 ## Run on Windows
 
 1. Download **Matrix.scr** from the [latest release](https://github.com/dsoudakov-cm/MatrixScr/releases/latest) or build it below. Keep it in a permanent folder.
